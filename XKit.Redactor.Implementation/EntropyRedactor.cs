@@ -99,7 +99,16 @@ public class EntropyRedactor : IRedactor
 			var words = new WordTokenizer(token);
 			while (words.MoveNext(out var word))
 			{
-				if (word.Length <= 2 || !_dictionary.IsKnownWord(word))
+				if (IsWordInAnotherScript(word))
+				{
+					// Prose in Cyrillic, Greek, CJK and so on. Keys and tokens are written in ASCII, and
+					// the word list is English, so such a word would otherwise count as all unknown.
+					if (word.Length > 3)
+					{
+						longWordsFound++;
+					}
+				}
+				else if (word.Length <= 2 || !_dictionary.IsKnownWord(word))
 				{
 					entropySource.Append(word);
 				}
@@ -164,6 +173,23 @@ public class EntropyRedactor : IRedactor
 			: new char[source.Length];
 		var length = _dictionary.StripKnownWords(source.AsSpan(), buffer);
 		return ShannonEntropy<char>(buffer.Slice(0, length));
+	}
+
+	/// <summary>
+	/// True for a word made only of letters outside ASCII. One ASCII letter or a digit in it and
+	/// it is measured as before, so a secret cannot hide behind a few foreign letters.
+	/// </summary>
+	private bool IsWordInAnotherScript(ReadOnlySpan<char> word)
+	{
+		foreach (var c in word)
+		{
+			if (c < 128 || !char.IsLetter(c))
+			{
+				return false;
+			}
+		}
+
+		return true;
 	}
 
 	private double ShannonEntropy<T>(ReadOnlySpan<T> values)

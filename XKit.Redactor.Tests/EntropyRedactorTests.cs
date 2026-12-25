@@ -28,6 +28,34 @@ public class EntropyRedactorTests
 	}
 
 	[Test]
+	[TestCase("Напоминания об автопробуждении Codex")]
+	[TestCase("Перезапустите приложение, чтобы восстановить подключение")]
+	[TestCase("Ηλεκτροεγκεφαλογράφημα")]
+	public void Should_not_redact_prose_in_another_script(string value)
+	{
+		// The word list is English; before this, a long word with ten or more different letters
+		// in any other script measured as random and was hidden.
+		Assert.That(new EntropyRedactor().Redact(value), Is.EqualTo(value));
+	}
+
+	[Test]
+	public void Should_still_redact_a_secret_next_to_prose_in_another_script()
+	{
+		var secret = "t8Leqdp6fQJSEeJDfWpZiZov4XBow9Gw1CDLqCTkWltxnaKD70kcnI5v";
+		var redacted = new EntropyRedactor().Redact("Ключ доступа: " + secret);
+		Assert.That(redacted, Does.StartWith("Ключ доступа: "));
+		Assert.That(redacted, Does.Not.Contain(secret));
+	}
+
+	[Test]
+	public void Should_still_redact_a_token_that_mixes_scripts()
+	{
+		// One ASCII letter or digit in a word and it is measured as before.
+		var secret = "t8Leqdp6fQJSЖEeJDfWpZiZov4XBow9Gw1CDLqCTkWltxnaKD70kcnI5v";
+		Assert.That(new EntropyRedactor().Redact(secret), Does.Not.Contain("fQJS"));
+	}
+
+	[Test]
 	[TestCase("t8Leqdp6fQJSEeJDfWpZiZov4XBow9Gw1CDLqCTkWltxnaKD70kcnI5vZMuvloAYPc9p1uK0CuMxzDcr3PUypMEK9WnnTyfL2Ix+Juh72yuWVvBD0BXtm8Z8erzYjm+zMvtG8IGjDuF0zu+97poY3VFXnkCu6wIs/4v/hgdaH9NniEpUWkY0ZfUwmtz6j1qFJJsh1v0SaQjN9Bjvwvx+2+5hnvFARKVUc0rZ4zBRBHAyqVIs5XP12NsQx7A2JeBae6+sawda/eJT2ERV/ANcUmIM+umWEVP16/Ao8bJI0W8stFrmIBnbf9igYI+GiSKaLCdN2o+Q0j55hkoIA5joY9uzhlkuicsaeED3ux06RihQo6tAwspFbfyHiP4ySswAOSiJT3fo6N4+u+k2")]
 	[TestCase("0J2Kz/NoagiRZrCh6+RoJvClGNmAnwlyzMjF1Pf5Rc/WttludTkZ7qxDe1PNrfkKscsaEUhFcHAQEo6pap6mS6+IjQvMwakTntvq8yAFRUFVP4e8wLzoifqv2xoIK1EB9opzLV9lsT1lwz/glmcS24dggoWqbXwvA7fnYzLD7M18oA+mGUgGkkBME22Z3Dtoxa6ZYFkzxYsb7xYklrBSmI1utjoCUyvKUrBuwFsZpO1yi/N9q40IG9T1RFI+8lILAo8MdzknltEAh8DVilQM3C0AuEYOV6QZ0ojbeFUxtQh94Yb8CI3qAKlMvkYwPXDlk0m+dlIdXndtvLHBf3imhuZ8TeapJMtjvKsu5rAJ4YuiovCDmDrksefI/I8SKtjeWVrRf4e/p1TEpGuv")]
 	[TestCase("w5yaHEJ4MGGWSS1jUkLNZQl1Ffw/bGN+c5DywfPoKf7Cl5toEFBDZmmidvPE2WWDxbC/13+peQPXB1xFYbvSypptrFOP1xiCIZuXtymt7GlNSjcs3ffOGkBlZNerIO4d+3qLGHDXXzdcscEXTPDIiH/BWmZZ2uRQp7oBk/4lYkbysqg7bkIMmQyBa3k/r3QuLwb7qHqS1sP0F0aW1ZAYIBbtG+7x/XYgbJRw8tpoqCZhSeBXmXZQeEQOmFoN09x83zj0n0ahhfFA+lcXM55xWkR7I4Y1VaZJoOVpzfU1wEe9a/vwqfVyfAxkji36KpMPaiINbNiyophXFwDB68UYp8aijPn6JSuF38hSxLptB4m787n5Vksh1AbMB+sRciAefb2caOh+fm1mbn0d")]
